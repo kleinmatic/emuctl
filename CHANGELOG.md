@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `emuctl console-shutdown`, a `stop_command` that shuts a Unix guest down
+  over its console from whatever state it is in: it logs in as root at a
+  login prompt, types the shutdown command at a root prompt, and logs out a
+  user's shell first. Stop stages could only start from a login prompt.
+
 - CPU limits: `cpu_quota` (a hard cap, in per cent of one CPU) and
   `cpu_weight` (a share when the host is busy) in a guest's conf, applied by
   `sudo emuctl limits` as a systemd drop-in, and at once to running guests.

@@ -33,7 +33,25 @@ ROOT_PASSWORD='...'
 
 This only works if the guest is at its `login:` prompt. If someone is logged
 in on the console, the stages wait for a prompt that never comes, and the
-emulator is stopped when `stop_timeout` runs out.
+emulator is stopped when `stop_timeout` runs out. For a Unix guest, use
+`emuctl console-shutdown` (below) instead.
+
+**A Unix guest, from whatever state its console is in.** `emuctl
+console-shutdown` is a `stop_command` that reads the console as a person
+would: it waits for the output to settle and looks at the last line. At
+`login:` it logs in as root with the password in `ROOT_PASSWORD`; at a root
+`#` prompt it types the shutdown command; at someone's `$` or `%` shell it
+types `exit` and looks again. It gives up, and says why in the guest's log,
+on a refused login or when no prompt it knows appears.
+
+```
+stop_command = emuctl console-shutdown --command "init 5"
+halted = Press any key to reboot|The system is down
+```
+
+`--user`, `--password-env` (the variable's name) and `--timeout` (default
+120 s) change the rest. The console log holds what the guest prints, and a
+login prompt does not echo the password, so it never lands there.
 
 **A command.** When shutting down needs a password or a network login, point
 `stop_command` at a script. It can log in over the network, or drive the

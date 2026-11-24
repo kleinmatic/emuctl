@@ -390,6 +390,10 @@ def build_parser():
     s = web_main.add_parser(sub)
     s.set_defaults(func=cmd_web, web_parser=s)
 
+    from . import consoleshutdown
+    s = consoleshutdown.add_parser(sub)
+    s.set_defaults(func=lambda settings, args: consoleshutdown.main(args))
+
     s = sub.add_parser("supervise", help="run a guest's supervisor in the foreground "
                                          "(what the service manager runs)")
     s.add_argument("guest")

@@ -33,6 +33,9 @@ def main():
                     help="exit 0 after `shutdown`, as SIMH does")
     ap.add_argument("--ignore-term", action="store_true")
     ap.add_argument("--die-after", type=float, help="exit 3 after this many seconds")
+    ap.add_argument("--unix", metavar="PASSWORD",
+                    help="a login: root with this password gets a '# ' shell, anyone else "
+                         "a '$ ' shell; `init 5` halts; `exit` logs out")
     args = ap.parse_args()
 
     if args.ignore_term:
@@ -80,7 +83,55 @@ class PtyConn:
         os.close(self.fd)
 
 
+def unix_shell(con, args):
+    """A tiny Unix console: login, password, a shell, init 5, exit."""
+    def say(text):
+        con.sendall(text.encode())
+    state = "login"
+    prompts = {"login": "\r\nfake login: ", "root": "\r\n# ", "user": "\r\n$ "}
+    say("\r\nFake UNIX\r\n" + prompts[state])
+    who, line = None, b""
+    con.settimeout(0.2)
+    while True:
+        try:
+            data = con.recv(1024)
+        except socket.timeout:
+            continue
+        if not data:
+            return
+        for ch in data:
+            if ch not in (0x0D, 0x0A):
+                line += bytes([ch])
+                continue
+            text, line = line.decode(errors="replace").strip(), b""
+            if state == "login":
+                if not text:
+                    say(prompts["login"])
+                else:
+                    who, state = text, "password"
+                    say("\r\nPassword: ")
+            elif state == "password":
+                if who == "root" and text == args.unix:
+                    state = "root"
+                elif who != "root":
+                    state = "user"
+                else:
+                    say("\r\nLogin incorrect")
+                    state = "login"
+                say(prompts[state])
+            elif text == "init 5" and state == "root":
+                say("\r\nsystem halted\r\n>>> ")
+                state = "halted"
+            elif text == "exit" and state in ("root", "user"):
+                state = "login"
+                say(prompts["login"])
+            elif state in ("root", "user"):
+                say((f"\r\n{text}: not found" if text else "") + prompts[state])
+
+
 def run_on(con, args, listeners, started):
+    if args.unix:
+        return unix_shell(con, args)
 
     def say(text):
         con.sendall(text.encode())
