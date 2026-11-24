@@ -344,6 +344,12 @@ body.popout .vt-box[data-look="modern"] { min-height: 0; }
 .screen-note { background: var(--panel); color: var(--text); border: 1px solid var(--line);
   border-radius: 4px; padding: 10px 16px; font-weight: 500; max-width: 80%; text-align: center; }
 
+/* "how to change" notes */
+details.how { display: inline-block; vertical-align: top; }
+details.how summary { font-size: 12px; }
+details.how p { margin: 6px 0; color: var(--muted); max-width: 60ch; }
+details.how pre { color: var(--text); background: var(--head); padding: 6px 8px; border-radius: 3px; }
+
 /* how to reach a guest */
 .reach { display: flex; flex-direction: column; gap: 4px; }
 .reach > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

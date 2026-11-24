@@ -12,6 +12,8 @@
   `sudo emuctl limits` as a systemd drop-in, and at once to running guests.
   `emuctl check` warns until they are applied; `emuctl info` and the page
   show them.
+- A guest's summary always shows its CPU limit, with the commands to change
+  it on the host.
 - The Display tab remembers Scale to fit per guest, and explains why a
   guest's mouse can drift from yours and how to keep them together.
 

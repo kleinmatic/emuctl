@@ -46,6 +46,19 @@ function reachList(list) {
   }));
 }
 
+// The guest's CPU limit, and how to change it on the host. (A button comes
+// with roles: changing it needs root, which the web daemon does not have.)
+function cpuLimit(d) {
+  const now = [d.cpu_quota ? `at most ${d.cpu_quota}% of one CPU` : null,
+    d.cpu_weight ? `weight ${d.cpu_weight}` : null].filter(Boolean).join(" · ") || "none";
+  return h("span", {}, now, " ",
+    h("details", { class: "how" }, h("summary", { text: "How to change" }),
+      h("p", { text: "On the host, set cpu_quota (per cent of one CPU, such as 50) or cpu_weight " +
+        "(a share when the host is busy; 100 is the default) in the guest's conf, then apply it. " +
+        "A running guest changes at once, without a restart; remove the line to lift the limit." }),
+      h("pre", { class: "text", text: `sudoedit ${d.conf_path}\nsudo emuctl limits ${d.name}` })));
+}
+
 function hwDisks(disks) {
   return disks.map((d) => [d.unit, d.model, d.file, d.readonly ? "read-only" : null].filter(Boolean).join(" ")).join(" · ");
 }
@@ -131,8 +144,7 @@ export function guestView(name, tab, store) {
       ["State", `${d.state}${d.detail ? ` · ${d.detail}` : ""}`],
       ["Locked", d.locked ? `${d.locked} (starts are refused)` : null],
       ["Reach", reachList(d.reach)],
-      ["CPU limit", d.cpu_quota || d.cpu_weight ? [d.cpu_quota ? `at most ${d.cpu_quota}% of one CPU` : null,
-        d.cpu_weight ? `weight ${d.cpu_weight}` : null].filter(Boolean).join(" · ") : null],
+      ["CPU limit", cpuLimit(d)],
       ["Uptime", up ? longUptime(d.uptime) : DASH],
       ["Stop", d.stop_route],
       ["Exclusive with", d.exclusive_with.length ? d.exclusive_with.join(", ") : null],
