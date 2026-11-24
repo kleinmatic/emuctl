@@ -12,7 +12,12 @@ export function displayView(name, store) {
   const screen = h("div", { class: "display-screen", "aria-label": `Screen of ${name}` });
   const box = h("div", { class: "display-box" }, screen);
   const status = h("span", { class: "muted", text: "" });
-  const scaleBox = h("input", { type: "checkbox", checked: true, "aria-label": "Scale to fit" });
+  // Scale to fit, remembered per guest. Off (1:1) keeps a captured guest
+  // mouse in step with yours: scaled, every movement is a little off.
+  const scaleKey = `emuctl-display-scale:${name}`;
+  let scaled = true;
+  try { scaled = localStorage.getItem(scaleKey) !== "off"; } catch (e) { /* default */ }
+  const scaleBox = h("input", { type: "checkbox", checked: scaled, "aria-label": "Scale to fit" });
   const reconnect = h("button", { class: "btn hidden", type: "button", text: "Reconnect",
     onclick: () => connect() });
   const cad = h("button", { class: "btn", type: "button", text: "Ctrl-Alt-Del", disabled: true,
@@ -26,7 +31,12 @@ export function displayView(name, store) {
         : h("button", { class: "btn", type: "button", text: "Pop out",
           onclick: () => import("./guest.js").then((m) => m.popOut(name, "display")) }),
       h("span", { class: "spacer" }), status),
-    box);
+    box,
+    h("details", { class: "muted mouse-help" }, h("summary", { text: "Mouse drifting?" }),
+      h("p", { text: "Emulated PC mice report movement, not position, so the guest's pointer " +
+        "can drift from yours. To keep them together: turn off Scale to fit, turn off mouse " +
+        "acceleration inside the guest, and if they part anyway, release the mouse (86Box: " +
+        "Ctrl+End) and click to capture it again." })));
   let rfb = null;
   let veil = null;
   let closed = false;
@@ -107,7 +117,10 @@ export function displayView(name, store) {
     });
   }
 
-  scaleBox.addEventListener("change", () => { if (rfb) rfb.scaleViewport = scaleBox.checked; });
+  scaleBox.addEventListener("change", () => {
+    if (rfb) rfb.scaleViewport = scaleBox.checked;
+    try { localStorage.setItem(scaleKey, scaleBox.checked ? "on" : "off"); } catch (e) { /* this page only */ }
+  });
   // When the guest comes up, connect without waiting for Reconnect: one try
   // per 5-second update while it is up and the screen is not connected, up to
   // MAX_TRIES per change of state (a display that never answers stops trying).
