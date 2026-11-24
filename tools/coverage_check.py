@@ -23,6 +23,7 @@ NEW_MODULES = [
     "src/emuctl/hardware.py",
     "src/emuctl/network.py",
     "src/emuctl/checks.py",
+    "src/emuctl/limits.py",
     "src/emuctl/web/",
 ]
 

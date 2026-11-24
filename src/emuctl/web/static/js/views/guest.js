@@ -131,6 +131,8 @@ export function guestView(name, tab, store) {
       ["State", `${d.state}${d.detail ? ` · ${d.detail}` : ""}`],
       ["Locked", d.locked ? `${d.locked} (starts are refused)` : null],
       ["Reach", reachList(d.reach)],
+      ["CPU limit", d.cpu_quota || d.cpu_weight ? [d.cpu_quota ? `at most ${d.cpu_quota}% of one CPU` : null,
+        d.cpu_weight ? `weight ${d.cpu_weight}` : null].filter(Boolean).join(" · ") : null],
       ["Uptime", up ? longUptime(d.uptime) : DASH],
       ["Stop", d.stop_route],
       ["Exclusive with", d.exclusive_with.length ? d.exclusive_with.join(", ") : null],

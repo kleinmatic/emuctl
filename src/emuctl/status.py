@@ -102,6 +102,10 @@ def format_table(rows, usage=False, node=False, os=False, emulator=False):
     return "\n".join(line if len(line) <= WIDTH else line[:WIDTH - 1] + "…" for line in lines)
 
 
+def cpu_weight_set(cfg):
+    return cfg.cpu_weight is not None
+
+
 def format_info(settings, name, probe=probe_guest):
     cfg = load_config(settings.conf_path(name))
     row = guest_status(settings, name, probe)
@@ -166,4 +170,8 @@ def format_info(settings, name, probe=probe_guest):
         line("exclusive", ", ".join(cfg.exclusive_with))
     if cfg.locked:
         line("locked", f"{cfg.locked}   (starts are refused)")
+    if cfg.cpu_quota or cpu_weight_set(cfg):
+        bits = ([f"at most {cfg.cpu_quota}% of one CPU"] if cfg.cpu_quota else []) + \
+               ([f"weight {cfg.cpu_weight}"] if cfg.cpu_weight else [])
+        line("cpu", ", ".join(bits) + "   (emuctl limits applies it)")
     return "\n".join(out)

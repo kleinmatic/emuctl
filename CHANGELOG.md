@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- CPU limits: `cpu_quota` (a hard cap, in per cent of one CPU) and
+  `cpu_weight` (a share when the host is busy) in a guest's conf, applied by
+  `sudo emuctl limits` as a systemd drop-in, and at once to running guests.
+  `emuctl check` warns until they are applied; `emuctl info` and the page
+  show them.
+- The Display tab remembers Scale to fit per guest, and explains why a
+  guest's mouse can drift from yours and how to keep them together.
+
 ## 0.6.0 (2026-11-23)
 
 - Guests with no serial console, such as 86Box: `console = none`. Such a

@@ -82,6 +82,11 @@ def check_guest(settings, name):
             errors.append(f"display_ca {cfg.display_ca} does not exist")
     if cfg.stop_command and not _executable(cfg.stop_command[0]):
         errors.append(f"stop_command {cfg.stop_command[0]} is not an executable")
+    if settings.service == "systemd":
+        from . import limits
+        if not limits.in_step(settings, cfg):
+            warnings.append("cpu_quota / cpu_weight in the conf are not what the guest's unit "
+                            "has; run: sudo emuctl limits " + cfg.name)
     if cfg.kind == "86box" and cfg.stop_signal == "TERM" and cfg.stop_mode == "signal":
         warnings.append("86Box ignores SIGTERM; set stop_signal = HUP, or every stop waits "
                         "out the grace period and ends in SIGKILL")

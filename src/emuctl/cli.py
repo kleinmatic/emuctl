@@ -262,6 +262,17 @@ def console_client(sock, stdin=None, stdout=None):
     return 0
 
 
+def cmd_limits(settings, args):
+    from . import limits
+    names = [args.guest] if args.guest else settings.guests()
+    if args.guest and not os.path.exists(settings.conf_path(args.guest)):
+        die(f"no such guest: {args.guest}", 2)
+    try:
+        return 1 if limits.apply(settings, names) else 0
+    except limits.LimitsError as exc:
+        die(str(exc), 2)
+
+
 def cmd_check(settings, args):
     names = [args.guest] if args.guest else settings.guests()
     if args.guest and not os.path.exists(settings.conf_path(args.guest)):
@@ -367,6 +378,10 @@ def build_parser():
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_net)
 
+    s = sub.add_parser("limits", help="apply cpu_quota / cpu_weight from the confs to the "
+                                      "guests' units (as root; running guests at once)")
+    s.add_argument("guest", nargs="?")
+    s.set_defaults(func=cmd_limits)
     s = sub.add_parser("check", help="validate a guest's conf against this host")
     s.add_argument("guest", nargs="?")
     s.set_defaults(func=cmd_check)

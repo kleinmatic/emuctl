@@ -90,6 +90,25 @@ whatever the service manager provides (for example a systemd
 
 Unknown keys are ignored, and `emuctl check` lists them.
 
+## CPU limits
+
+| Key | Default | Meaning |
+|---|---|---|
+| `cpu_quota` | none | A hard cap, in per cent of one CPU: `50` lets the guest use half a core however busy it is, `200` two cores. |
+| `cpu_weight` | none | The guest's share when every CPU on the host is busy; 100 is everyone's default, so `20` yields to other guests. It costs nothing when the host has CPU to spare. |
+
+Many emulators never idle: they use a whole core while the guest sits at a
+prompt. A `cpu_quota` stops one keeping the host busy around the clock. After
+changing either key, run `sudo emuctl limits` (or `sudo emuctl limits
+<guest>`): it writes a systemd drop-in for each guest's unit
+(`/etc/systemd/system/emuctl-guest@<guest>.service.d/emuctl-limits.conf`) and
+sets the limits on running guests at once, without restarting them. `emuctl
+check` warns while the conf and the unit disagree. systemd only.
+
+Too low a quota slows a guest's own clock on emulators that keep time by the
+work they do, and a guest under heavy load runs slower. Set a value, watch
+the guest (its clock, its network, its console) for a while, and adjust.
+
 ## A console on a pseudo-terminal
 
 `console = pty` is for an emulator that can attach its serial port to a

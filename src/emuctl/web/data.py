@@ -175,6 +175,8 @@ def guest_detail(settings, name, row):
                     if cfg.display else None),
         "guest_addr": cfg.guest_addr,
         "reach": reach(cfg),
+        "cpu_quota": cfg.cpu_quota,
+        "cpu_weight": cfg.cpu_weight,
         "nics": cfg.nics,
         "notes": bool(cfg.notes),
         "stop": stops,

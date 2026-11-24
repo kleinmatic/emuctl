@@ -32,6 +32,7 @@ KNOWN = set(REQUIRED) | {
     "exclusive_with", "kind", "config", "nics", "display", "display_auth",
     "display_password_file", "display_ca", "notes", "locked",
     "console", "ready_after", "stop_signal", "display_command", "display_wait",
+    "cpu_quota", "cpu_weight",
 }
 # Program names that are SIMH simulators, for guessing `kind`.
 SIMH_PREFIXES = ("vax", "microvax", "rtvax", "infoserver", "pdp", "altair", "nova", "eclipse",
@@ -111,6 +112,8 @@ class GuestConfig:
     stop_signal: str = "TERM"                           # how stop_mode = signal stops it
     display_command: list = field(default_factory=list)  # a helper run beside the emulator
     display_wait: object = None                         # path that must answer first
+    cpu_quota: object = None                            # cap, per cent of one CPU (systemd)
+    cpu_weight: object = None                           # share when CPUs are busy (systemd)
 
     @property
     def has_console(self):
@@ -322,6 +325,12 @@ def parse_config(text):
     ready_after = _int(kv, "ready_after", 10)
     if ready_after < 0:
         raise ConfigError("ready_after must not be negative")
+    cpu_quota = _int(kv, "cpu_quota", None)
+    if cpu_quota is not None and not 1 <= cpu_quota <= 100000:
+        raise ConfigError("cpu_quota is per cent of one CPU: 1 to 100000")
+    cpu_weight = _int(kv, "cpu_weight", None)
+    if cpu_weight is not None and not 1 <= cpu_weight <= 10000:
+        raise ConfigError("cpu_weight must be 1 to 10000 (100 is the default share)")
     locked = kv.get("locked", "")
     if locked.lower() in ("no", "false", "off", "0", "none"):
         raise ConfigError(f"locked = {locked} would lock the guest: locked takes a reason; "
@@ -358,6 +367,7 @@ def parse_config(text):
         locked=locked,
         console=console, ready_after=ready_after, stop_signal=stop_signal,
         display_command=display_command, display_wait=display_wait,
+        cpu_quota=cpu_quota, cpu_weight=cpu_weight,
     )
 
 
