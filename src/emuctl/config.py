@@ -32,7 +32,7 @@ KNOWN = set(REQUIRED) | {
     "exclusive_with", "kind", "config", "nics", "display", "display_auth",
     "display_password_file", "display_ca", "notes", "locked",
     "console", "ready_after", "stop_signal", "display_command", "display_wait",
-    "cpu_quota", "cpu_weight",
+    "cpu_quota", "cpu_weight", "exits_on_halt",
 }
 # Program names that are SIMH simulators, for guessing `kind`.
 SIMH_PREFIXES = ("vax", "microvax", "rtvax", "infoserver", "pdp", "altair", "nova", "eclipse",
@@ -114,6 +114,7 @@ class GuestConfig:
     display_wait: object = None                         # path that must answer first
     cpu_quota: object = None                            # cap, per cent of one CPU (systemd)
     cpu_weight: object = None                           # share when CPUs are busy (systemd)
+    exits_on_halt: bool = False                         # the emulator quits when its guest halts
 
     @property
     def has_console(self):
@@ -353,6 +354,7 @@ def parse_config(text):
         stop_timeout=_int(kv, "stop_timeout", 300),
         halt_grace=_int(kv, "halt_grace", 0),
         stop_wake=_bool(kv, "stop_wake", True),
+        exits_on_halt=_bool(kv, "exits_on_halt", False),
         exclusive_with=[p.strip() for p in kv.get("exclusive_with", "").split(",") if p.strip()],
         unknown=sorted(k for k in kv if k not in KNOWN and not k.startswith(STAGED)
                        and not k.startswith(HW_PREFIX)),

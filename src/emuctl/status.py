@@ -163,6 +163,8 @@ def format_info(settings, name, probe=probe_guest):
         how = "saves the machine state and quits (SIMH)"
     else:
         how = "stops the emulator only: a POWER CUT for the guest OS"
+    if cfg.exits_on_halt and cfg.clean_stop:
+        how = how.replace(", then stops", ", waits for the emulator to exit, then stops")
     if cfg.stop_signal != "TERM" and cfg.stop_mode == "signal":
         how += f" (with SIG{cfg.stop_signal})"
     line("stop", how)

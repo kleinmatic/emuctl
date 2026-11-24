@@ -60,6 +60,7 @@ See [stopping.md](stopping.md) for what each choice does to the guest.
 | `stop_wake` | yes | Send one Enter before the stop stages, so an idle console reprints its prompt. |
 | `stop_command` | none | A program to run instead of `stop.<n>` stages. Use it when shutting down needs a credential. Not both. |
 | `stop_timeout` | 300 | Seconds allowed for the in-guest shutdown before the emulator is stopped anyway. |
+| `exits_on_halt` | no | The emulator quits by itself once its guest has halted, as QEMU does for SunOS on a SPARCstation. After a `stop_command` that exits 0, or the stop stages, emuctl waits (within `stop_timeout`) for it to go before stopping it. For a guest with no console, where nothing else tells emuctl the guest is down. |
 | `halt_grace` | 0 | Seconds to wait after `halted` appears during a stop, before stopping the emulator. For a guest whose last console line comes before it has finished writing to disk. |
 | `stop_mode` | `signal` | How the emulator itself is stopped: `signal` (SIGTERM, or `stop_signal`), `monitor` (QEMU `quit`), or `freeze` (SIMH save and quit). |
 | `stop_signal` | `TERM` | The signal `stop_mode = signal` sends: `TERM`, `HUP`, `INT` or `QUIT`. 86Box ignores SIGTERM and needs `HUP`. |

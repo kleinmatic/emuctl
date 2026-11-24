@@ -29,8 +29,8 @@ workdir = {workdir}
 console = none
 command = {sys.executable} {SCREEN} {screen_args}
 disks = disk.img
-stop_timeout = 5
 {extra}
+{"" if "stop_timeout" in extra else "stop_timeout = 5"}
 {"" if "ready_after" in extra else "ready_after = 1"}
 """
         with open(settings.conf_path("s1"), "w") as fh:
@@ -190,3 +190,36 @@ def test_a_stop_while_booting_and_a_stop_command(screen, tmp_path):
     g2.wait_state("ready")
     g2.stop()
     assert out.read_text() == "[]\n"                 # no broker: empty, not "None"
+
+
+SRC = os.path.join(HERE, "..", "src")
+
+
+def test_a_clean_stop_over_the_guests_own_telnet(screen, capfd):
+    """console-shutdown logs in through the guest's telnet server, and with
+    exits_on_halt the supervisor waits for the emulator to quit by itself.
+    --hup-only makes the emulator ignore SIGTERM, so a stop that fell back to
+    the signal would end in SIGKILL."""
+    from conftest import free_ports
+    port = free_ports(1)[0]
+    g = screen(screen_args=f"--hup-only --telnet {port} --unix pw1",
+               extra=f"stop_command = {sys.executable} -m emuctl.cli console-shutdown "
+                     f"--telnet 127.0.0.1:{port} --timeout 15\n"
+                     f"env = ROOT_PASSWORD=pw1 PYTHONPATH={SRC}\n"
+                     "exits_on_halt = yes\nstop_timeout = 20")
+    g.wait_state("ready")
+    g.stop()
+    out = capfd.readouterr().out
+    assert "at a root prompt: init 5" in out and "the guest closed the session" in out
+    assert "the emulator exited once its guest had halted" in out
+    assert "SIGKILL" not in out
+    assert g.state() == "down" and g.sup.proc.returncode == 0
+
+
+def test_exits_on_halt_does_not_wait_after_a_failed_stop_command(screen, capsys):
+    g = screen(extra="stop_command = /bin/false\nexits_on_halt = yes\nstop_timeout = 20")
+    g.wait_state("ready")
+    t = time.time()
+    g.stop()
+    assert time.time() - t < 5
+    assert "waiting for the emulator to exit" not in capsys.readouterr().out

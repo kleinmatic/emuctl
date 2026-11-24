@@ -6,6 +6,11 @@
   over its console from whatever state it is in: it logs in as root at a
   login prompt, types the shutdown command at a root prompt, and logs out a
   user's shell first. Stop stages could only start from a login prompt.
+  With `--telnet HOST:PORT` it logs in through the guest's own telnet server
+  instead, for a guest with no serial console.
+- `exits_on_halt = yes`: the emulator quits by itself once its guest halts
+  (QEMU does for SunOS on a SPARCstation). After a successful in-guest
+  shutdown, a stop waits for that instead of stopping the emulator at once.
 
 - CPU limits: `cpu_quota` (a hard cap, in per cent of one CPU) and
   `cpu_weight` (a share when the host is busy) in a guest's conf, applied by

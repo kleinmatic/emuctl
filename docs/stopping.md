@@ -53,6 +53,22 @@ halted = Press any key to reboot|The system is down
 120 s) change the rest. The console log holds what the guest prints, and a
 login prompt does not echo the password, so it never lands there.
 
+**A Unix guest with no serial console**, such as one that only has a screen,
+can be shut down the same way through its own telnet server:
+
+```
+stop_command = emuctl console-shutdown --telnet 127.0.0.1:2326 --password-env "" --command "shutdown -h now"
+exits_on_halt = yes
+```
+
+`--password-env ""` is for a root with no password. After typing the
+command it waits for the guest to close the telnet session, which happens
+when the shutdown stops the telnet server, not when the disks are done. So
+nothing on the guest's side says when it is safe to stop the emulator. If the
+emulator quits by itself once the guest halts, as QEMU does for SunOS on a
+SPARCstation, `exits_on_halt = yes` tells emuctl to wait for that (within
+`stop_timeout`) instead of stopping it at once.
+
 **A command.** When shutting down needs a password or a network login, point
 `stop_command` at a script. It can log in over the network, or drive the
 console through the broker (`EMUCTL_BROKER_HOST` / `EMUCTL_BROKER_PORT`), which

@@ -489,14 +489,24 @@ class Supervisor:
         self.set_state("stopping")
         deadline = time.time() + cfg.stop_timeout
 
+        shut = False                        # the in-guest shutdown went through
         if self.stop_requests > 1 and was in ("ready", "booting", "stuck"):
             log("stop now requested: skipping the in-guest shutdown")
         elif was == "ready" and cfg.stop_command:
-            self.run_stop_command(deadline)
+            shut = self.run_stop_command(deadline)
         elif was == "ready" and cfg.stop_stages:
-            self.run_stop_stages(deadline)
+            shut = self.run_stop_stages(deadline)
         elif was not in ("ready", "halted"):
             log(f"guest was {was}, not ready; no in-guest shutdown attempted")
+
+        if shut and cfg.exits_on_halt and self.running():
+            log("waiting for the emulator to exit by itself (exits_on_halt)")
+            if self.pump_until(deadline, lambda: not self.running()):
+                log("the emulator exited once its guest had halted")
+            else:
+                log("stop now requested: not waiting for the emulator to exit"
+                    if self.stop_requests > 1 else
+                    "the emulator did not exit in time")
 
         if not self.running():
             return
@@ -522,6 +532,7 @@ class Supervisor:
         self.proc.wait()
 
     def run_stop_command(self, deadline):
+        """True if the command exited 0."""
         cfg = self.cfg
         env = dict(os.environ, **cfg.env)
         env.update(EMUCTL_GUEST=cfg.name, EMUCTL_NODE=cfg.node, EMUCTL_WORKDIR=cfg.workdir,
@@ -534,13 +545,13 @@ class Supervisor:
                                     stdin=subprocess.DEVNULL)
         except OSError as exc:
             log(f"stop_command could not start: {exc}")
-            return
+            return False
         if not self.pump_until(deadline, lambda: hook.poll() is not None):
             log("stop now requested: abandoning stop_command" if self.stop_requests > 1
                 else "stop_command did not finish in time; killing it")
             hook.kill()
             hook.wait()
-            return
+            return False
         log(f"stop_command exited {hook.returncode}")
         if hook.returncode == 0 and not cfg.halted:
             # Nothing on the console to confirm it, so exit 0 is the command
@@ -554,14 +565,16 @@ class Supervisor:
                 log("stop now requested: not waiting for the halted prompt"
                     if self.stop_requests > 1 else
                     "guest did not reach its halted prompt in time")
+        return hook.returncode == 0
 
     def run_stop_stages(self, deadline):
+        """True if every stage was typed."""
         cfg = self.cfg
         missing = missing_vars(cfg.stop_stages, self.stage_env)
         if missing:
             log(f"the stop sequence needs {', '.join(missing)}, which the supervisor's "
                 "environment does not set; skipping it")
-            return
+            return False
         log(f"typing the stop sequence ({len(cfg.stop_stages)} stage(s))")
         self.driver = StageDriver(cfg.stop_stages)
         self.buf = b""
@@ -570,7 +583,7 @@ class Supervisor:
         if not self.pump_until(deadline, lambda: self.driver.done):
             log("stop now requested: abandoning the stop sequence" if self.stop_requests > 1
                 else "stop sequence did not complete in time")
-            return
+            return False
         if cfg.halted:
             if self.pump_until(deadline, self.guest_is_down):
                 log("guest reached its halted prompt")
@@ -579,6 +592,7 @@ class Supervisor:
                 log("stop now requested: not waiting for the halted prompt"
                     if self.stop_requests > 1 else
                     "guest did not reach its halted prompt in time")
+        return True
 
     def grace(self):
         """Wait halt_grace seconds after the halted pattern, for a guest whose

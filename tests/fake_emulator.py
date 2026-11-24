@@ -83,8 +83,9 @@ class PtyConn:
         os.close(self.fd)
 
 
-def unix_shell(con, args):
-    """A tiny Unix console: login, password, a shell, init 5, exit."""
+def unix_shell(con, args, on_halt=None):
+    """A tiny Unix console: login, password, a shell, init 5, exit. `on_halt`
+    is called after `init 5` halts it."""
     def say(text):
         con.sendall(text.encode())
     state = "login"
@@ -122,6 +123,8 @@ def unix_shell(con, args):
             elif text == "init 5" and state == "root":
                 say("\r\nsystem halted\r\n>>> ")
                 state = "halted"
+                if on_halt:
+                    return on_halt()
             elif text == "exit" and state in ("root", "user"):
                 state = "login"
                 say(prompts["login"])
