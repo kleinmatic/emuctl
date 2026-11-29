@@ -26,8 +26,8 @@ import sys
 import threading
 import time
 
-from . import guard
-from .state import write_state
+from . import guard, panel
+from .state import clear_panel, write_panel, write_state
 from .telnet import TN_INIT, crlf_fix, strip_telnet
 
 READY_WINDOW = 400      # bytes at the tail of the console that patterns may match in
@@ -236,6 +236,20 @@ class Supervisor:
 
     def running(self):
         return self.proc.poll() is None
+
+    def watch_panel(self):
+        """panel = <QMP socket> or es40: keep the panel reading in the run directory."""
+        run_dir, name = self.settings.run_dir, self.cfg.name
+        reader = None
+        if self.cfg.panel == "es40":
+            reader = panel.OcpReader(os.path.join(self.cfg.workdir, f"{name}.out"), self.out_start)
+        try:
+            panel.watch(self.cfg.panel, lambda: not self.done.is_set() and self.running(),
+                        lambda reading: write_panel(run_dir, name, reading), reader=reader)
+        except Exception as exc:                # the panel must never take the guest down
+            log(f"panel: {exc}")
+        finally:
+            clear_panel(run_dir, name)
 
     def request_stop(self, signum=None, frame=None):
         """Signal handler. A second request skips the in-guest shutdown."""
@@ -747,6 +761,7 @@ class Supervisor:
             if missing:
                 log(f"WARNING: {kind} stages use {', '.join(missing)}, which is not set")
         out = open(os.path.join(cfg.workdir, f"{cfg.name}.out"), "ab")
+        self.out_start = out.tell()             # the es40 panel reads this run's output only
         if cfg.has_console:
             self.log_fh = open(os.path.join(cfg.workdir, "console.log"), "ab", buffering=0)
         error = self.start_helper(out)
@@ -780,6 +795,8 @@ class Supervisor:
             self.set_state("starting")
             if ls:
                 threading.Thread(target=self.listener, args=(ls,), daemon=True).start()
+            if cfg.panel:
+                threading.Thread(target=self.watch_panel, daemon=True).start()
 
             if not cfg.has_console:
                 self.run_without_console()

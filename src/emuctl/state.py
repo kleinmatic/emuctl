@@ -7,6 +7,7 @@ believed.
 """
 import json
 import os
+import stat
 import subprocess
 import tempfile
 
@@ -20,6 +21,10 @@ def _path(rundir, name):
 
 def write_state(rundir, name, **fields):
     """Atomically replace the state file."""
+    _write(rundir, name, fields)
+
+
+def _write(rundir, name, fields):
     os.makedirs(rundir, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=rundir, prefix=f".{name}.", suffix=".tmp")
     try:
@@ -43,6 +48,48 @@ def read_state(rundir, name):
             return json.load(fh)
     except (OSError, ValueError):
         return None
+
+
+# The panel (panel.py) has a directory of its own: guest names may contain
+# dots, so no suffix beside the state files could be told apart from one.
+def _panel_dir(rundir):
+    return os.path.join(rundir, "panel")
+
+
+def write_panel(rundir, name, reading):
+    """What the guest's panel shows now: {"code", "disk"}, or None (no answer)."""
+    _write(_panel_dir(rundir), name, {"reading": reading})
+
+
+PANEL_MAX = 4096        # bytes; a reading is a few dozen
+
+
+def read_panel(rundir, name):
+    """The last panel reading as (reading, mtime), or (None, None) if there is none.
+
+    The web daemon calls this, so it reads only a small regular file and
+    never follows a link."""
+    path = _path(_panel_dir(rundir), name)
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return None, None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > PANEL_MAX:
+            return None, None
+        return json.loads(os.read(fd, PANEL_MAX)).get("reading"), st.st_mtime
+    except (OSError, ValueError, AttributeError):
+        return None, None
+    finally:
+        os.close(fd)
+
+
+def clear_panel(rundir, name):
+    try:
+        os.unlink(_path(_panel_dir(rundir), name))
+    except OSError:
+        pass
 
 
 def proc_alive(pid):

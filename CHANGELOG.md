@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A guest's tabs are a column beside the guest list, and the console sizes
+  itself to the room below it, so it can be larger.
+- `panel = <QMP socket>`: a QEMU guest's front panel under its tabs, live:
+  power and disk lights, and the status code from LEMU's 40P panel. The
+  supervisor reads it; the web daemon streams changes on the page's event
+  feed. See docs/web.md.
+- `panel = es40`: an es40 guest's front-panel text (`SRM V7.3-1`), read
+  from es40's output.
 - `emuctl console-shutdown`, a `stop_command` that shuts a Unix guest down
   over its console from whatever state it is in: it logs in as root at a
   login prompt, types the shutdown command at a root prompt, and logs out a

@@ -18,8 +18,14 @@ export const store = {
   host: null,
   rows: [],
   tasks: [],
+  panels: {},             // guest -> its panel reading (panel.js)
   listeners: new Set(),
   taskListeners: new Set(),
+  panelListeners: new Set(),
+  setPanels(panels) {
+    this.panels = panels;
+    for (const fn of [...this.panelListeners]) fn(panels);
+  },
   setTasks(list) {
     this.tasks = list;
     for (const fn of this.taskListeners) fn(list);
@@ -100,6 +106,7 @@ function listen() {
   });
   es.addEventListener("tasks", (ev) => store.setTasks(JSON.parse(ev.data)));
   es.addEventListener("task", (ev) => store.upsertTask(JSON.parse(ev.data)));
+  es.addEventListener("panel", (ev) => store.setPanels(JSON.parse(ev.data)));
   es.onerror = async () => {
     if (events !== es) return;
     try {

@@ -55,6 +55,45 @@ def devhost(d):
                  "Remember\n  Shut it down with Shutdown, not Stop: the disk is not journaled.\n")
     with open(os.path.join(d, "guests", "vax.conf"), "a") as fh:
         fh.write(f"notes = {os.path.join(d, 'vax-notes.txt')}\n")
+        fh.write(f"panel = {os.path.join(d, 'vax-panel.qmp')}\n")
+    panel_server(os.path.join(d, "vax-panel.qmp"))
+
+
+def panel_server(path):
+    """A QMP socket like LEMU's for the vax guest's front panel: invented codes and disk reads."""
+    import json
+    import threading
+    codes = ["0061", "007b", "517", "553", "828", "935", "585", "A32", "   "]
+    start = time.time()
+    ops = [0]
+
+    def client(c):
+        f = c.makefile("rwb")
+        f.write(b'{"QMP": {"version": {}}}\n')
+        f.flush()
+        for line in f:
+            cmd = json.loads(line).get("execute")
+            t = time.time() - start
+            if cmd == "query-blockstats":
+                ops[0] += random.choice([0, 0, 0, 1, 5])
+                ret = [{"device": "hd0", "stats": {"rd_operations": ops[0], "wr_operations": 0}}]
+            elif cmd == "vm-info":
+                code = codes[min(int(t / 6), len(codes) - 1)]
+                ret = {"device-status": [f'panel: code "{code}", disk light off']}
+            else:
+                ret = {}
+            f.write(json.dumps({"return": ret}).encode() + b"\n")
+            f.flush()
+
+    ls = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    ls.bind(path)
+    ls.listen(4)
+
+    def serve():
+        while True:
+            c, _ = ls.accept()
+            threading.Thread(target=client, args=(c,), daemon=True).start()
+    threading.Thread(target=serve, daemon=True).start()
 
 
 class FakeNet:

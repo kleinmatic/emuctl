@@ -89,6 +89,23 @@ main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; }
   border-bottom: 2px solid transparent; cursor: pointer; text-decoration: none; white-space: nowrap; }
 .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 .content { padding: 16px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+/* a guest: tabs and front panel in a column, the tab's content beside it */
+.guest-view { display: flex; flex-direction: column; flex: 1; }
+.guest-body { display: flex; flex: 1; min-height: 0; }
+.guest-body > .content { flex: 1; min-width: 0; }
+.guest-side { flex: 0 0 150px; background: var(--panel); border-right: 1px solid var(--line);
+  padding: 8px 0; display: flex; flex-direction: column; gap: 14px; }
+.guest-side .tabs { flex-direction: column; padding: 0; border-bottom: 0; background: none; }
+.guest-side .tab { border-bottom: 0; border-left: 2px solid transparent; padding: 7px 16px; }
+.guest-side .tab[aria-selected="true"] { border-left-color: var(--accent); background: var(--sel); }
+.side-panel { padding: 0 10px; }
+.side-panel:empty { display: none; }
+.side-panel .panel-face { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px; }
+.side-panel .panel-window { justify-content: center; }
+.side-panel .panel-lamps { margin-left: 0; justify-content: space-between; }
+.side-panel .seg { width: 18px; height: 31px; }
+.console-top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.console-top .console-banner { flex: 1 1 340px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px;
   align-content: start; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -237,6 +254,16 @@ details > summary { cursor: pointer; color: var(--muted); }
   .titlebar .actions { margin-left: 0; width: 100%; }
   .tabs { padding: 0 4px; }
   .tab { padding: 10px 10px; }
+  .guest-body { flex-direction: column; }
+  .guest-side { flex: none; flex-direction: row; align-items: center; border-right: 0;
+    border-bottom: 1px solid var(--line); padding: 0; gap: 8px; overflow-x: auto; }
+  .guest-side .tabs { flex-direction: row; }
+  .guest-side .tab { border-left: 0; border-bottom: 2px solid transparent; }
+  .guest-side .tab[aria-selected="true"] { border-bottom-color: var(--accent); background: none; }
+  .side-panel { padding: 4px 8px; }
+  .side-panel .panel-face { flex-direction: row; padding: 4px 8px; gap: 8px; }
+  .side-panel .seg { width: 12px; height: 21px; }
+  .side-panel .panel-label { display: none; }
   .content { padding: 12px; gap: 12px; }
   .kv { grid-template-columns: 100px 1fr; }
   .grid { grid-template-columns: 1fr; gap: 12px; }
@@ -376,3 +403,33 @@ body.popout .layout { min-height: 100vh; }
 .pop-head { display: flex; gap: 10px; align-items: baseline; }
 body.popout .display-box { height: calc(100vh - 110px); min-height: 0; }
 body.popout .console { flex: 1; }
+
+/* the front panel (panel.js): an RS/6000's beige front, the same in either theme */
+.panel-face { display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  background: #d8d1bd; border: 1px solid #b5ad97; border-radius: 4px; padding: 14px 18px; }
+/* the display: a backlit LCD, dark segments on yellow-green; change these four to restyle it */
+.panel-face { --lcd-back: #c6d334; --lcd-edge: #8e9a1c; --lcd-on: #34352a; --lcd-off: #b6c22e; }
+.panel-window { display: inline-flex; gap: 5px; padding: 7px 12px; border-radius: 2px;
+  background: var(--lcd-back); border: 2px solid #3b3a33;
+  box-shadow: inset 0 0 6px var(--lcd-edge); }
+.panel-window.dark { --lcd-back: #8f936f; --lcd-edge: #6f7352; --lcd-off: #878b68; }  /* backlight off */
+.seg { width: 22px; height: 38px; }
+.panel-text { font-family: "emuctl VT", var(--mono); font-size: 17px; line-height: 20px;
+  white-space: pre; color: var(--lcd-on); }
+.panel-text.off { color: var(--lcd-off); }
+/* the ES40's panel: blue-gray plastic (sampled from a photo), a lime LCD */
+.panel-face.ocp { background: #50566a; border-color: #363a48;
+  --lcd-back: #b4dc48; --lcd-edge: #7ea42c; --lcd-on: #2c3522; --lcd-off: #a3c940; }
+.panel-face.ocp .panel-window { border-color: #24262b; }
+.panel-face.ocp .panel-window.dark { --lcd-back: #7f8a63; --lcd-edge: #636c4b; --lcd-off: #78825d; }
+.panel-face.ocp .panel-label { color: #c3c6cc; }
+.panel-face.ocp .panel-dot { border-color: #2a2c31; }
+.side-panel .panel-face.ocp .panel-window { padding: 6px 7px; justify-content: flex-start; }
+.seg path.off { fill: var(--lcd-off); }
+.seg path.on { fill: var(--lcd-on); }
+.panel-lamps { display: inline-flex; gap: 16px; margin-left: auto; }
+.panel-lamp { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.panel-label { color: #5b5545; }
+.panel-dot { width: 9px; height: 9px; border-radius: 50%; background: #2f3a2c;
+  border: 1px solid #8f8873; }
+.panel-dot.on { background: #46e046; box-shadow: 0 0 5px #46e046; }

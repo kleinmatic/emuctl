@@ -7,6 +7,7 @@ import { DASH, bytes, isUp, last, longUptime, pct, rate, reachCommand } from "..
 import { actionButtons } from "./actions.js";
 import { consoleView } from "./console.js";
 import { displayView } from "./display.js";
+import { panelBox } from "../panel.js";
 import { stateBadge, warningList } from "./host.js";
 
 const TABS = [["summary", "Summary"], ["console", "Console"], ["display", "Display"],
@@ -70,7 +71,12 @@ export function guestView(name, tab, store) {
   const tabs = TABS.map(([id, label]) =>
     h("a", { class: "tab", role: "tab", href: `#/g/${encodeURIComponent(name)}/${id}`,
       "aria-selected": String(tab === id), text: label, dataset: { tab: id } }));
-  const el = h("div", {}, head, h("div", { class: "tabs", role: "tablist" }, tabs), body);
+  // Tabs in a column beside the guest list, the front panel under them: the
+  // room above the content stays small, so the console can be large.
+  const panelSlot = h("div", { class: "side-panel" });
+  const side = h("div", { class: "guest-side" },
+    h("div", { class: "tabs", role: "tablist", "aria-orientation": "vertical" }, tabs), panelSlot);
+  const el = h("div", { class: "guest-view" }, head, h("div", { class: "guest-body" }, side, body));
   let detail = null;
   let closed = false;
   let logState = { source: "console", lines: 200 };
@@ -114,6 +120,7 @@ export function guestView(name, tab, store) {
     if (detail && !detail.conf_error) consoleTab.classList.toggle("hidden", !detail.console);
     const notesTab = tabs.find((t) => t.dataset.tab === "notes");
     if (detail) notesTab.classList.toggle("hidden", !detail.notes);
+    if (detail && detail.panel && !panelSlot.firstChild) panelSlot.append(panelBox(name, store, detail.panel));
   }
 
   async function refreshDetail() {

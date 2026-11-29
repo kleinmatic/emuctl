@@ -32,7 +32,7 @@ KNOWN = set(REQUIRED) | {
     "exclusive_with", "kind", "config", "nics", "display", "display_auth",
     "display_password_file", "display_ca", "notes", "locked",
     "console", "ready_after", "stop_signal", "display_command", "display_wait",
-    "cpu_quota", "cpu_weight", "exits_on_halt",
+    "cpu_quota", "cpu_weight", "exits_on_halt", "panel",
 }
 # Program names that are SIMH simulators, for guessing `kind`.
 SIMH_PREFIXES = ("vax", "microvax", "rtvax", "infoserver", "pdp", "altair", "nova", "eclipse",
@@ -115,6 +115,7 @@ class GuestConfig:
     cpu_quota: object = None                            # cap, per cent of one CPU (systemd)
     cpu_weight: object = None                           # share when CPUs are busy (systemd)
     exits_on_halt: bool = False                         # the emulator quits when its guest halts
+    panel: object = None                                # QMP socket, or "es40" (panel.py)
 
     @property
     def has_console(self):
@@ -370,6 +371,8 @@ def parse_config(text):
         console=console, ready_after=ready_after, stop_signal=stop_signal,
         display_command=display_command, display_wait=display_wait,
         cpu_quota=cpu_quota, cpu_weight=cpu_weight,
+        panel=None if not kv.get("panel") else "es40" if kv["panel"] == "es40"
+        else rel(kv["panel"]),
     )
 
 

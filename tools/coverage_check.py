@@ -25,6 +25,7 @@ NEW_MODULES = [
     "src/emuctl/checks.py",
     "src/emuctl/limits.py",
     "src/emuctl/consoleshutdown.py",
+    "src/emuctl/panel.py",
     "src/emuctl/web/",
 ]
 

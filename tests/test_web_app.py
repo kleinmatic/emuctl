@@ -436,6 +436,9 @@ async def test_events_stream_and_logout_closes_it(client):
     assert await r.content.readline() == b"event: tasks\n"
     await r.content.readline()
     await r.content.readline()
+    assert await r.content.readline() == b"event: panel\n"
+    assert await r.content.readline() == b"data: {}\n"
+    await r.content.readline()
     client.app[webapp.HUB].publish("guests", [])
     assert await r.content.readline() == b"event: guests\n"
     await r.content.readline()
@@ -572,3 +575,39 @@ def test_real_daemon_over_https(tmp_path, settings):
         pytest.skip("no openssl")
     first = run_once()
     assert run_once() == first
+
+
+def test_read_panels(settings):
+    from emuctl.state import write_panel
+    assert webapp.read_panels(settings) == {}
+    write_panel(settings.run_dir, "g1", {"code": "553", "disk": True})
+    write_panel(settings.run_dir, "g2", None)
+    d = os.path.join(settings.run_dir, "panel")
+    for junk in (".g3.x.tmp", "notes.txt", "bad name.json"):
+        open(os.path.join(d, junk), "w").close()
+    assert webapp.read_panels(settings) == {"g1": {"code": "553", "disk": True}, "g2": None}
+
+
+async def test_panel_forever_publishes_changes_while_a_page_is_open(site):
+    from emuctl.state import write_panel
+    settings, conf, sampler = site
+    app = webapp.make_app(settings, conf, sampler=sampler, background=False)
+    hub = app[webapp.HUB]
+    task = asyncio.create_task(webapp.panel_forever(app, every=0.01))
+    try:
+        await asyncio.sleep(0.05)               # nobody watching: nothing published
+        q = hub.subscribe("t")
+        write_panel(settings.run_dir, "g1", {"code": "1", "disk": False})
+        assert await asyncio.wait_for(q.get(), 2) == ("panel", {"g1": {"code": "1", "disk": False}})
+        write_panel(settings.run_dir, "g1", {"code": "2", "disk": False})
+        assert await asyncio.wait_for(q.get(), 2) == ("panel", {"g1": {"code": "2", "disk": False}})
+        await asyncio.sleep(0.05)
+        assert q.empty()                        # no change, no event
+    finally:
+        task.cancel()
+
+
+async def test_guest_detail_says_whether_there_is_a_panel(client):
+    h = await session(client)
+    d = await (await client.get("/api/guests/g1", headers=h)).json()
+    assert d["panel"] is None

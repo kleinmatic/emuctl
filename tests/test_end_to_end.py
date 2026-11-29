@@ -237,3 +237,25 @@ def test_disk_held_by_a_hand_started_emulator_is_seen(guest):
     pids = [pid for pid, _ in guard.holders(disk)]
     assert g.sup.proc.pid in pids
     g.stop()
+
+
+def test_panel_reading_is_kept_while_the_guest_runs(guest, settings, tmp_path):
+    from test_panel import FakeQmp, blockstats
+
+    from emuctl.state import read_panel
+    sock = str(tmp_path / "panel.qmp")
+    status = {"device-status": ['panel: code "553", disk light off']}
+    srv = FakeQmp(sock, {"qmp_capabilities": {"return": {}}, "query-blockstats": blockstats(2),
+                         "vm-info": {"return": status}})
+    g = guest(extra=BOOT + f"panel = {sock}\n").start()
+    g.wait_state("ready")
+    deadline = time.time() + 5
+    while read_panel(settings.run_dir, g.name)[0] is None and time.time() < deadline:
+        time.sleep(0.05)
+    assert read_panel(settings.run_dir, g.name)[0] == {"code": "553", "disk": False}
+    g.stop()
+    deadline = time.time() + 5
+    while read_panel(settings.run_dir, g.name)[1] is not None and time.time() < deadline:
+        time.sleep(0.05)
+    assert read_panel(settings.run_dir, g.name) == (None, None)    # gone with the guest
+    srv.close()

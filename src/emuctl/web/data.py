@@ -180,6 +180,7 @@ def guest_detail(settings, name, row):
         "cpu_weight": cfg.cpu_weight,
         "nics": cfg.nics,
         "notes": bool(cfg.notes),
+        "panel": None if not cfg.panel else "text" if cfg.panel == "es40" else "code",
         "stop": stops,
         # Which run of the guest this is: a power-cut confirmation names it,
         # so one given for an earlier run cannot cut a later one.

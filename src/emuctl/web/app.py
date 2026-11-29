@@ -30,6 +30,7 @@ from aiohttp.web_urldispatcher import StaticResource
 
 from .. import full_version
 from ..config import NAME_PATTERN, ConfigError, load_config
+from ..state import read_panel
 from . import data, tls
 from .auth import LoginLimiter, Sessions, Users
 from .auth import _addr_key as auth_addr_key
@@ -712,6 +713,7 @@ async def events(request):
     try:
         await send(sse("guests", await current_rows(app)))
         await send(sse("tasks", app[TASKS].list()))
+        await send(sse("panel", await asyncio.to_thread(read_panels, app[SETTINGS])))
         while True:
             try:
                 event, payload = await asyncio.wait_for(q.get(), HEARTBEAT)
@@ -750,6 +752,43 @@ async def sample_forever(app):
         await asyncio.sleep(sampler.interval)
 
 
+PANEL_EVERY = 0.25      # seconds between looks at the panel readings
+
+
+def read_panels(settings):
+    """{guest: reading} for every guest whose supervisor writes a panel reading."""
+    try:
+        files = os.listdir(os.path.join(settings.run_dir, "panel"))
+    except OSError:
+        return {}
+    out = {}
+    for f in files:
+        name = f[:-len(".json")]
+        if f.startswith(".") or not f.endswith(".json") or not NAME_PATTERN.fullmatch(name):
+            continue
+        reading, mtime = read_panel(settings.run_dir, name)
+        if mtime is not None:
+            out[name] = reading
+    return out
+
+
+async def panel_forever(app, every=PANEL_EVERY):
+    """Pass panel changes on to open pages; look only while a page is open."""
+    hub, last = app[HUB], None
+    while True:
+        if hub.subs:
+            try:
+                panels = await asyncio.to_thread(read_panels, app[SETTINGS])
+                if panels != last:
+                    hub.publish("panel", panels)
+                    last = panels
+            except Exception:
+                log.exception("reading the panels failed")
+        else:
+            last = None
+        await asyncio.sleep(every)
+
+
 async def end_streams(app):
     app[HUB].close_all()        # open pages would otherwise hold a shutdown for a minute
     for token in list(app[STATE]["displays"]):
@@ -762,10 +801,11 @@ async def start_background(app):
     await asyncio.to_thread(app[SAMPLER].load)
     await asyncio.to_thread(app[SESSIONS].load)
     app[STATE]["sampler_task"] = asyncio.create_task(sample_forever(app))
+    app[STATE]["panel_task"] = asyncio.create_task(panel_forever(app))
 
 
 async def stop_background(app):
-    for key in ("sampler_task",):
+    for key in ("sampler_task", "panel_task"):
         task = app[STATE].pop(key, None)
         if task:
             task.cancel()

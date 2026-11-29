@@ -65,13 +65,13 @@ export function consoleView(name, store) {
     onclick: () => pasteDialog() });
   const reconnectBtn = h("button", { class: "btn hidden", type: "button", text: "Reconnect",
     onclick: () => connect() });
-  const el = h("div", { class: "console" }, banner,
+  const el = h("div", { class: "console" }, h("div", { class: "console-top" }, banner,
     h("div", { class: "toolbar" }, h("span", { class: "muted", text: "Send:" }), keyBtns, pasteBtn,
       h("span", { class: "spacer" }), h("label", { class: "inline" }, "Screen", lookSel), reconnectBtn,
       document.body.classList.contains("popout") ? null
         : h("button", { class: "btn", type: "button", text: "Pop out",
           onclick: () => import("./guest.js").then((m) => m.popOut(name, "console")) }),
-      h("button", { class: "btn", type: "button", text: "Download log", onclick: download })),
+      h("button", { class: "btn", type: "button", text: "Download log", onclick: download }))),
     box);
 
   let ws = null;
@@ -223,9 +223,12 @@ export function consoleView(name, store) {
       return;
     }
     if (term.cols !== COLS || term.rows !== ROWS) term.resize(COLS, ROWS);
-    const pop = document.body.classList.contains("popout");
+    // The room from the top of the terminal's case to the bottom of the
+    // window, less the task list under it and the case around the screen.
+    const tasks = document.getElementById("tasks");
+    const below = tasks && tasks.offsetParent ? tasks.offsetHeight : 0;
     const width = Math.max(200, box.clientWidth - 80);
-    const height = Math.max(240, window.innerHeight - (pop ? 150 : 330));
+    const height = Math.max(240, window.innerHeight - box.getBoundingClientRect().top - below - 110);
     const f = fontFor(look, width, height);
     term.options.fontFamily = f.family;
     term.options.lineHeight = f.lineHeight;

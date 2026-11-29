@@ -175,6 +175,38 @@ Only operators can open a display, since the keyboard and mouse go straight
 to the guest. The daemon connects only while the guest is running, and asks
 the VNC server to let several viewers share the screen.
 
+## A guest's front panel
+
+A QEMU guest can show a front panel under its tabs, on every tab: a power
+light, a disk light and the status code, live while the page is open. Give the
+emulator a QMP socket that nothing else uses, and name it in the conf:
+
+```
+command = qemu-system-ppc ... -qmp unix:/srv/guest/panel.qmp,server=on,wait=off
+panel   = panel.qmp
+```
+
+The supervisor reads the socket four times a second and writes what it
+sees to the run directory; the daemon passes changes on to open pages. The
+disk light follows the emulator's own count of disk reads and writes, so it
+works with any QEMU. The code needs a QEMU that reports what the machine's
+panel shows: [LEMU](https://github.com/tenox7/lemu)'s 40P with `-M
+40p,panel=on` does, through its `vm-info` command, in a build whose panel
+reports status text. Without that the digits stay dark. With no reading at
+all, the panel shows dashes rather than an old code.
+
+Use a socket of its own, not `-monitor` and not LEMU's MCP socket: a QMP
+socket takes one client, and LEMU's MCP socket belongs to whichever agent
+uses it first.
+
+An es40 guest shows the ES40's 16-character panel instead: the text SRM
+writes there (`testing memory`, `SRM V7.3-1`) and a power light. es40 prints
+it to its output, which the supervisor keeps in `<workdir>/<name>.out`:
+
+```
+panel = es40
+```
+
 ## Scripts and monitoring
 
 For a script, or Prometheus, make a read-only API token instead of a user:
