@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.7.0 (2026-11-29)
 
 - A guest's tabs are a column beside the guest list, and the console sizes
