@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-11-29)
 
 - A guest's tabs are a column beside the guest list, and the console sizes
   itself to the room below it, so it can be larger.
 - `panel = <QMP socket>`: a QEMU guest's front panel under its tabs, live:
-  power and disk lights, and the status code from LEMU's 40P panel. The
+  power and disk lights, and the status code from LEMU's 40P panel in a
+  build that reports it. The
   supervisor reads it; the web daemon streams changes on the page's event
   feed. See docs/web.md.
 - `panel = es40`: an es40 guest's front-panel text (`SRM V7.3-1`), read
@@ -19,7 +20,6 @@
 - `exits_on_halt = yes`: the emulator quits by itself once its guest halts
   (QEMU does for SunOS on a SPARCstation). After a successful in-guest
   shutdown, a stop waits for that instead of stopping the emulator at once.
-
 - CPU limits: `cpu_quota` (a hard cap, in per cent of one CPU) and
   `cpu_weight` (a share when the host is busy) in a guest's conf, applied by
   `sudo emuctl limits` as a systemd drop-in, and at once to running guests.
