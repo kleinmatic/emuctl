@@ -201,9 +201,10 @@ def test_main_over_telnet_logs_in_shuts_down_and_waits_for_the_close(monkeypatch
 
         def recv(self, n):
             got = d = self.con.recv(n)
-            while d.startswith(b"\xff"):
-                answers.append(d[:3])
-                d = d[3:]
+            while b"\xff" in d:                     # answers can share a read with text
+                i = d.index(b"\xff")
+                answers.append(d[i:i + 3])
+                d = d[:i] + d[i + 3:]
             if got and not d:
                 raise socket.timeout()              # only answers: nothing typed
             return d.replace(b"\r\n", b"\r")     # NVT Enter is one CR
